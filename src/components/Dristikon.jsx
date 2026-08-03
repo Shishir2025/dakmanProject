@@ -6,14 +6,34 @@ const Dristikon = () => {
     const [headline, setHeadline] = useState('headline');
     const [imageSrc, setImageSrc] = useState('');
     const [description, setDescription] = useState('here description');
+    const [isExporting, setIsExporting] = useState(false);
+    const [statusMessage, setStatusMessage] = useState('');
 
-    const handleExport = () => {
-        html2canvas(contentRef.current).then((canvas) => {
+    const handleExport = async () => {
+        if (!contentRef.current) {
+            setStatusMessage('Preview content is not ready yet.');
+            return;
+        }
+
+        setIsExporting(true);
+        setStatusMessage('Preparing export...');
+
+        try {
+            const canvas = await html2canvas(contentRef.current, {
+                backgroundColor: '#000000',
+                scale: 2,
+            });
             const link = document.createElement('a');
             link.download = 'exported-image.jpg';
-            link.href = canvas.toDataURL('image/jpeg', 0.9); // 0.9 = quality
+            link.href = canvas.toDataURL('image/jpeg', 0.95);
             link.click();
-        });
+            setStatusMessage('Export started successfully.');
+        } catch (error) {
+            console.error('Export failed:', error);
+            setStatusMessage('Export failed. Please try again.');
+        } finally {
+            setIsExporting(false);
+        }
     };
 
     const handleImageChange = (event) => {
@@ -94,8 +114,9 @@ const Dristikon = () => {
                     <h1 style={{
                         color: 'white',
                         fontFamily: 'Khand, sans-serif',
-                        fontWeight: 700,
-                        fontSize: '50px'
+                        fontWeight: 600,
+                        fontSize: '70px',
+                        width: "80%"
 
                     }}>{headline}</h1>
 
@@ -136,9 +157,18 @@ const Dristikon = () => {
                 </div>
             </div>
 
-            <button onClick={handleExport} style={{ marginTop: '20px', padding: '12px 20px', fontSize: '16px' }}>
-                Export as JPG
+            <button
+                onClick={handleExport}
+                disabled={isExporting}
+                style={{ marginTop: '20px', padding: '12px 20px', fontSize: '16px', cursor: isExporting ? 'wait' : 'pointer' }}
+            >
+                {isExporting ? 'Exporting...' : 'Export as JPG'}
             </button>
+            {statusMessage ? (
+                <p style={{ marginTop: '8px', color: '#444' }} role="status">
+                    {statusMessage}
+                </p>
+            ) : null}
         </div>
     );
 };
